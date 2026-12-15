@@ -1,4 +1,4 @@
-/* TokenLens launch site — interactions.
+/* TokenLens launch site, interactions.
    Implements WEBSITE-BRIEF.md motion language. No invented numbers. */
 (function () {
   'use strict';
@@ -21,14 +21,14 @@
   function buildChips() {
     document.querySelectorAll('.chip-slot').forEach(function (slot) {
       var prov = slot.getAttribute('data-prov');
-      if (!prov) return; // required prop — refuse to render unlabelled
+      if (!prov) return; // required prop, refuse to render unlabelled
       var split = slot.getAttribute('data-split');
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'chip chip-' + prov;
       btn.setAttribute('data-prov', prov);
       btn.setAttribute('aria-label', prov === 'measured' ? 'measured value' :
-        (prov === 'blended' ? 'mixed measured and modelled value — activate for the split' : 'modelled value — activate for assumptions'));
+        (prov === 'blended' ? 'mixed measured and modelled value, activate for the split' : 'modelled value, activate for assumptions'));
       btn.textContent = chipLabel(prov, split);
       var pop = document.createElement('span');
       pop.className = 'chip-pop';
@@ -364,7 +364,7 @@
       }
       p.setAttribute('d', d2);
     });
-    // calendar heatmap — 61 measured days, illustrative intensities
+    // calendar heatmap, 61 measured days, illustrative intensities
     var heat = document.getElementById('cal-heat');
     if (heat) {
       var rnd3 = seededRand(11);
@@ -378,7 +378,7 @@
         var e = document.createElement('div'); heat.appendChild(e);
       }
     }
-    // models table — every figure real
+    // models table, every figure real
     var mt = document.getElementById('models-table');
     if (mt) {
       var tot = MODELS.reduce(function (a, m) { return a + m[1]; }, 0);
@@ -561,7 +561,7 @@
       var p = document.getElementById('tax-pin');
       if (p) p.style.height = 'auto';
     }
-    // NOTE: no ScrollTrigger pin here — the inner stage is already
+    // NOTE: no ScrollTrigger pin here, the inner stage is already
     // position:sticky, which holds it for the 260vh scroll on its own.
   }
 
@@ -649,7 +649,7 @@
     };
     // Act III policy file typing + fleet dots
     var POLICY = [
-      ['c', '# tokenlens policy emit — 2026-09-14 · plan: enterprise'],
+      ['c', '# tokenlens policy emit, 2026-09-14 · plan: enterprise'],
       ['k', 'model_routing:'],
       ['', '  chat_default: ', 'v', 'claude-haiku-4-5', '', '        # was claude-opus-4-8 · −$1,190,663/yr'],
       ['', '  trivial_tasks: ', 'v', 'claude-haiku-4-5', '', '       # titles, summaries, commits'],
@@ -790,7 +790,7 @@
       if (annualBefore === 0) {
         headroomEl.hidden = false;
         var headroom = Math.round(monthlyConsumed * REDUCTION);
-        headroomEl.innerHTML = 'At this size and intensity you are <strong>inside your included allowance</strong> — for now. The modelled reduction still buys you <span class="num">' +
+        headroomEl.innerHTML = 'At this size and intensity you are <strong>inside your included allowance</strong>, for now. The modelled reduction still buys you <span class="num">' +
           fmtInt(headroom) + '</span> credits/month of additional headroom before you cross it.';
       } else {
         headroomEl.hidden = true;

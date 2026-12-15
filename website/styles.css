@@ -1,10 +1,10 @@
 /* ============================================================
-   TokenLens launch site — "The Instrument"
+   TokenLens launch site, "The Instrument"
    Design system per WEBSITE-BRIEF.md (repo). Single-file dark theme.
    ============================================================ */
 
 :root {
-  /* Surfaces — near-black with a cold instrument tint */
+  /* Surfaces, near-black with a cold instrument tint */
   --surface-void: #04070b;
   --surface-base: #080c13;
   --surface-raised: #0d131c;
@@ -31,7 +31,7 @@
   --waste-dim: rgba(255, 84, 112, 0.1);
   --neutral-spend: #4d7fff;
 
-  /* The five cost centres — FIXED everywhere */
+  /* The five cost centres, FIXED everywhere */
   --cc-messages: #4d7fff;
   --cc-tool-results: #8b5cf6;
   --cc-tool-defs: #ffb43d;
