@@ -50,12 +50,12 @@
     "build": "npm run clean && tsup && node scripts/copy-static.mjs",
     "dev": "tsup --watch",
     "test": "vitest run --exclude tests/hooks.performance.test.ts",
-    "test:performance": "vitest run tests/hooks.performance.test.ts --pool forks --maxWorkers 1 --minWorkers 1",
+    "test:performance": "vitest run tests/hooks.performance.test.ts --pool forks --maxWorkers 1",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage --exclude tests/hooks.performance.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
-    "prepublishOnly": "node ../../scripts/verify-release.mjs && node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/copy-static.mjs && vitest run --exclude tests/hooks.performance.test.ts && vitest run tests/hooks.performance.test.ts --pool forks --maxWorkers 1 --minWorkers 1",
+    "prepublishOnly": "node ../../scripts/verify-release.mjs && node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsup && node scripts/copy-static.mjs && vitest run --exclude tests/hooks.performance.test.ts && vitest run tests/hooks.performance.test.ts --pool forks --maxWorkers 1",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {

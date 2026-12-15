@@ -115,7 +115,7 @@ function absorbUsage(turn: TurnAccumulator, data: Record<string, unknown>): void
       const entry = asRecord(raw);
       if (!entry) continue;
       saw = true;
-      if (!turn.model) turn.model = modelName;
+      turn.model ??= modelName;
       input += asFiniteNumber(entry.inputTokens) ?? 0;
       output += asFiniteNumber(entry.outputTokens) ?? 0;
     }
@@ -259,14 +259,14 @@ export function normaliseTranscript(
       }
       case 'assistant.turn_start': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
+        current ??= startTurn(line.offset, ts);
         if (current.ts === undefined && ts !== undefined) current.ts = ts;
         absorbUsage(current, data);
         break;
       }
       case 'assistant.message': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
+        current ??= startTurn(line.offset, ts);
         current.sawAssistant = true;
         current.assistantChars += contentChars(data.content ?? data.message ?? data.text);
         absorbUsage(current, data);
@@ -274,24 +274,22 @@ export function normaliseTranscript(
       }
       case 'assistant.usage': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
+        current ??= startTurn(line.offset, ts);
         current.sawAssistant = true;
         absorbUsage(current, data);
         break;
       }
       case 'tool.execution_start': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
-        if (!current.openRound) {
-          current.openRound = {
-            id:
-              asString(data.toolCallId) ??
-              asString(event.id) ??
-              `round-${String(current.rounds.length)}`,
-            ts: ts ?? current.ts ?? 0,
-            toolCalls: [],
-          };
-        }
+        current ??= startTurn(line.offset, ts);
+        current.openRound ??= {
+          id:
+            asString(data.toolCallId) ??
+            asString(event.id) ??
+            `round-${String(current.rounds.length)}`,
+          ts: ts ?? current.ts ?? 0,
+          toolCalls: [],
+        };
         const callId = asString(data.toolCallId) ?? asString(data.id) ?? asString(event.id);
         const name = asString(data.toolName) ?? asString(data.name);
         if (callId && name) current.openRound.toolCalls.push({ id: callId, name });
@@ -300,7 +298,7 @@ export function normaliseTranscript(
       }
       case 'tool.execution_complete': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
+        current ??= startTurn(line.offset, ts);
         current.toolResultChars += contentChars(data.result ?? data.output ?? data.content);
         closeRound(current);
         absorbUsage(current, data);
@@ -308,7 +306,7 @@ export function normaliseTranscript(
       }
       case 'assistant.turn_end': {
         recognised += 1;
-        if (!current) current = startTurn(line.offset, ts);
+        current ??= startTurn(line.offset, ts);
         current.sawAssistant = true;
         absorbUsage(current, data);
         current = undefined;

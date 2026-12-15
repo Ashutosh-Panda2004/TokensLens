@@ -181,9 +181,8 @@ function churnInflation(recent: Window, prior: Window): DisplacementFinding[] {
 function blastRadiusGrowth(
   recent: Window,
   prior: Window,
-  options: DisplacementOptions,
+  _options: DisplacementOptions,
 ): DisplacementFinding[] {
-  void options;
   const recentSize = mean(recent.changes.map((change) => change.linesAdded));
   const priorSize = mean(prior.changes.map((change) => change.linesAdded));
   const recentLatency = mean(reviewLatencies(recent.commits));
