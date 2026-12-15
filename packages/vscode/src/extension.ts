@@ -288,7 +288,7 @@ class Hud implements vscode.Disposable {
     this.item.backgroundColor = undefined;
     this.snapshot = undefined;
 
-    let panelMessage = 'TokenLens is unavailable.';
+    let panelMessage: string;
     switch (failure.kind) {
       case 'not-installed':
         this.item.text = '$(circle-slash) TokenLens not found';
