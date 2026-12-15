@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { pathExists } from '../shared/io.js';
 import { canonicalisePath } from '../ingest/redact.js';
 import { candidateWorkspaceStorageRoots, discoverChatSessionDirs } from '../ingest/discovery.js';
@@ -129,11 +129,7 @@ export async function readWorkspaceMap(
   const discovered = await discoverChatSessionDirs(roots);
 
   const locations = await Promise.all(
-    // `chatSessionsDir` is `<root>/<workspaceId>/chatSessions`; the
-    // workspace directory is its parent.
-    discovered.map(async ({ workspaceId, chatSessionsDir }) =>
-      locationFor(workspaceId, dirname(chatSessionsDir)),
-    ),
+    discovered.map(async ({ workspaceId, workspaceDir }) => locationFor(workspaceId, workspaceDir)),
   );
 
   logger.debug(

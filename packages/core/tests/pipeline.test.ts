@@ -143,7 +143,7 @@ describe('ingestAllDiscovered', () => {
     expect(getAllRequests(db)).toHaveLength(2);
   });
 
-  it('a file that fails at the whole-document level is not retried on a second run (marked ingested)', async () => {
+  it('a file that fails at the whole-document level is retried on the next run, not marked ingested', async () => {
     const wsBad = join(root, 'ws-bad', 'chatSessions');
     await mkdir(wsBad, { recursive: true });
     await cp(NO_SNAPSHOT_FIXTURE, join(wsBad, 'no-snapshot.jsonl'));
@@ -155,8 +155,10 @@ describe('ingestAllDiscovered', () => {
     const second = await ingestAllDiscovered(db, cwd, [root]);
 
     expect(first.totalDriftErrors).toBe(1);
-    expect(second.filesSkippedUnchanged).toBe(1);
-    expect(second.totalDriftErrors).toBe(0);
+    // Not marked ingested: a parser fix must be able to backfill it on a
+    // later run with no manual cache clearing.
+    expect(second.filesSkippedUnchanged).toBe(0);
+    expect(second.totalDriftErrors).toBe(1);
   });
 
   it('returns an empty summary when the injected roots contain no workspaces', async () => {
