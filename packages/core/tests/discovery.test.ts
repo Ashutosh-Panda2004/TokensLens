@@ -83,6 +83,7 @@ describe('discoverChatSessionDirs', () => {
     expect(found).toEqual([
       {
         workspaceId: 'ws-with-sessions',
+        workspaceDir: join(dir, 'ws-with-sessions'),
         chatSessionsDir: join(dir, 'ws-with-sessions', 'chatSessions'),
       },
     ]);

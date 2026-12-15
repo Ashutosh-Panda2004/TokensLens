@@ -2,9 +2,10 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type Database from 'better-sqlite3';
-import { discoverChatSessionDirs } from './discovery.js';
+import { discoverChatSessionDirs, discoverGlobalChatSessionDirs } from './discovery.js';
 import { parseJournalBuffer } from './reader.js';
 import { normaliseJournal } from './normalise.js';
+import { looksLikeTranscript, normaliseTranscript } from './transcripts.js';
 import { loadOrCreateInstallSalt } from './redact.js';
 import { getIngestedFileState, recordIngestedFile, saveTurnRecords } from '../store/database.js';
 import { SchemaDriftError } from '../shared/errors.js';
@@ -36,10 +37,12 @@ function sha256(buffer: Buffer): string {
  * disappearing mid-read, a permissions error, etc.) — those are not data
  * problems and should not be silently absorbed.
  *
- * A file that fails at the whole-document level is still recorded as
- * "ingested" at its current mtime/hash: retrying it forever would be
- * pointless (it will only ever succeed again if its content changes,
- * which the unchanged-check already detects).
+ * A file that fails, whole-document or per-request, is NOT recorded as
+ * ingested. The previous behaviour marked failed files done at their
+ * current mtime/hash, so when VS Code changed the journal shape every
+ * new session was dropped once and never retried, and the ledger froze
+ * silently. Retrying is cheap (records dedupe on request id) and a
+ * parser fix then backfills on the next run with no manual cleanup.
  *
  * Exported at file granularity (not just as part of the "ingest
  * everything" sweep) because it's what makes ingest independently
@@ -64,17 +67,19 @@ export async function ingestFile(
     return { file: filePath, skippedUnchanged: true, recordCount: 0, driftErrors: [] };
   }
 
-  const parsed = parseJournalBuffer(buffer, filePath);
   const fileState = { mtimeMs: stats.mtimeMs, sizeBytes: stats.size, contentHash };
 
   try {
-    const { records, driftErrors } = normaliseJournal(parsed, salt);
+    const { records, driftErrors } = looksLikeTranscript(buffer)
+      ? normaliseTranscript(buffer, filePath, salt)
+      : normaliseJournal(parseJournalBuffer(buffer, filePath), salt);
     saveTurnRecords(db, records);
-    recordIngestedFile(db, filePath, fileState);
+    // Only a clean read earns the unchanged-skip. Any drift means the
+    // file is retried next run, so a parser fix backfills by itself.
+    if (driftErrors.length === 0) recordIngestedFile(db, filePath, fileState);
     return { file: filePath, skippedUnchanged: false, recordCount: records.length, driftErrors };
   } catch (error) {
     if (error instanceof SchemaDriftError) {
-      recordIngestedFile(db, filePath, fileState);
       return { file: filePath, skippedUnchanged: false, recordCount: 0, driftErrors: [error] };
     }
     throw error;
@@ -122,17 +127,24 @@ export async function ingestAllDiscovered(
   const workspaces = await discoverChatSessionDirs(roots);
   const results: IngestFileResult[] = [];
 
+  const dirs: string[] = [];
   for (const workspace of workspaces) {
+    if (workspace.chatSessionsDir) dirs.push(workspace.chatSessionsDir);
+    if (workspace.transcriptsDir) dirs.push(workspace.transcriptsDir);
+  }
+  dirs.push(...(await discoverGlobalChatSessionDirs(roots)));
+
+  for (const dir of dirs) {
     let entries: string[];
     try {
-      entries = await readdir(workspace.chatSessionsDir);
+      entries = await readdir(dir);
     } catch {
       continue;
     }
 
     for (const entry of entries) {
-      const filePath = join(workspace.chatSessionsDir, entry);
-      results.push(await ingestFile(db, filePath, salt));
+      if (!entry.endsWith('.jsonl') && !entry.endsWith('.json')) continue;
+      results.push(await ingestFile(db, join(dir, entry), salt));
     }
   }
 

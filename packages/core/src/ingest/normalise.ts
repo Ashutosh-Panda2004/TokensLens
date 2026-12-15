@@ -138,17 +138,30 @@ export function normaliseRequest(raw: unknown, ctx: NormaliseContext): TurnRecor
     throw driftError(ctx, 'timestamp', 'finite number', request.timestamp);
   }
 
-  const promptTokens = asFiniteNumber(metadata.promptTokens);
+  // Newer Copilot Chat builds move whole-request totals onto the request
+  // itself: `modelTotals` (per model, summed over every tool round),
+  // `promptTokens` and `completionTokens`. The metadata pair only ever
+  // described the last round, and on some builds it is absent entirely.
+  // Prefer the whole-request figures, fall back to metadata, and only
+  // call it drift when neither shape is present.
+  const totals = modelTotals(request.modelTotals);
+  const promptTokens =
+    totals?.inputTokens ??
+    asFiniteNumber(request.promptTokens) ??
+    asFiniteNumber(metadata.promptTokens);
   if (promptTokens === undefined) {
     throw driftError(ctx, 'result.metadata.promptTokens', 'finite number', metadata.promptTokens);
   }
 
-  const outputTokens = asFiniteNumber(metadata.outputTokens);
+  const outputTokens =
+    totals?.outputTokens ??
+    asFiniteNumber(request.completionTokens) ??
+    asFiniteNumber(metadata.outputTokens);
   if (outputTokens === undefined) {
     throw driftError(ctx, 'result.metadata.outputTokens', 'finite number', metadata.outputTokens);
   }
 
-  const model = asString(metadata.resolvedModel) ?? asString(request.modelId);
+  const model = asString(metadata.resolvedModel) ?? asString(request.modelId) ?? totals?.model;
   if (!model) {
     throw driftError(
       ctx,
@@ -158,7 +171,9 @@ export function normaliseRequest(raw: unknown, ctx: NormaliseContext): TurnRecor
     );
   }
 
-  const credits = asFiniteNumber(request.copilotCredits);
+  const nanoAiu = asFiniteNumber(request.totalNanoAiu) ?? asFiniteNumber(request.nanoAiu);
+  const credits =
+    asFiniteNumber(request.copilotCredits) ?? (nanoAiu !== undefined ? nanoAiu / 1e9 : undefined);
   const costCentres = normaliseCostCentres(request.promptTokenDetails, promptTokens, ctx);
   const rounds = normaliseToolCallRounds(metadata.toolCallRounds, metadata.toolCallResults, ctx);
   const compactions = normaliseCompactions(metadata.summaries, ctx);
@@ -208,6 +223,27 @@ function normaliseContentReferences(raw: unknown, salt: string): ContentReferenc
   }
 
   return [...seen].map((fileHash) => ({ fileHash }));
+}
+
+/** Sums `modelTotals` across models, when the request carries it. */
+function modelTotals(
+  raw: unknown,
+): { inputTokens: number; outputTokens: number; model?: string } | undefined {
+  const totals = asRecord(raw);
+  if (!totals) return undefined;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let model: string | undefined;
+  let saw = false;
+  for (const [modelName, entryRaw] of Object.entries(totals)) {
+    const entry = asRecord(entryRaw);
+    if (!entry) continue;
+    saw = true;
+    model ??= modelName;
+    inputTokens += asFiniteNumber(entry.inputTokens) ?? 0;
+    outputTokens += asFiniteNumber(entry.outputTokens) ?? 0;
+  }
+  return saw ? { inputTokens, outputTokens, ...(model ? { model } : {}) } : undefined;
 }
 
 function driftError(

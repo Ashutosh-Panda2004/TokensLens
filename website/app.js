@@ -828,6 +828,35 @@
     });
   }
 
+
+  /* ---------- Announcement banner ---------- */
+  function updateBanner() {
+    var banner = document.getElementById('update-banner');
+    if (!banner) return;
+    var KEY = 'tokenlens-update-2026-12-dismissed';
+    try {
+      if (window.localStorage.getItem(KEY)) return;
+    } catch (e) { /* storage unavailable, still show */ }
+    banner.hidden = false;
+    var close = document.getElementById('update-banner-close');
+    if (close) {
+      close.addEventListener('click', function () {
+        banner.hidden = true;
+        try { window.localStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ }
+      });
+    }
+    var copy = document.getElementById('update-copy');
+    var cmd = document.getElementById('update-cmd');
+    if (copy && cmd && navigator.clipboard) {
+      copy.addEventListener('click', function () {
+        navigator.clipboard.writeText(cmd.textContent.trim()).then(function () {
+          copy.textContent = 'Copied';
+          setTimeout(function () { copy.textContent = 'Copy update command'; }, 2000);
+        });
+      });
+    }
+  }
+
   /* ---------- boot ---------- */
   function safe(name, fn) {
     try { fn(); } catch (e) {
@@ -853,6 +882,7 @@
     safe('meridian', meridian);
     safe('calc', calc);
     safe('staticFallbacks', staticFallbacks);
+    safe('updateBanner', updateBanner);
     if (window.ScrollTrigger) {
       window.addEventListener('load', function () { ScrollTrigger.refresh(); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ScrollTrigger.refresh(); });

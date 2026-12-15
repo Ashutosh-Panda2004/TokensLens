@@ -53,10 +53,12 @@ export function hashIdentifier(raw: string, salt: string): string {
  */
 export function toJournalRelativePath(absolutePath: string): string {
   const normalised = absolutePath.replace(/\\/g, '/');
-  const marker = `/${JOURNAL_ROOT_SEGMENT}/`;
-  const index = normalised.indexOf(marker);
-  if (index === -1) return absolutePath;
-  return normalised.slice(index + marker.length);
+  for (const segment of [JOURNAL_ROOT_SEGMENT, 'globalStorage']) {
+    const marker = `/${segment}/`;
+    const index = normalised.indexOf(marker);
+    if (index !== -1) return normalised.slice(index + marker.length);
+  }
+  return absolutePath;
 }
 
 /**

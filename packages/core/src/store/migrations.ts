@@ -175,4 +175,17 @@ export const MIGRATIONS: readonly string[] = [
   DELETE FROM session;
   DELETE FROM ingested_file;
   `,
+
+  // v5, harness transcripts and drift retry.
+  //
+  // VS Code 1.142 moved new Copilot sessions to the harness transcript
+  // store, and ingest now reads it. Files that failed before were also
+  // recorded as ingested and never retried, so their sessions are missing
+  // even though the journals are still on disk. Clearing the ingest cache
+  // forces one full re-read of every store; re-ingestion is idempotent
+  // (request_id primary key), so nothing double counts and the missing
+  // months backfill on the next run.
+  `
+  DELETE FROM ingested_file;
+  `,
 ];
