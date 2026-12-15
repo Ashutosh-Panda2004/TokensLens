@@ -687,7 +687,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .update-banner-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 32px;
+  /* Top padding clears the fixed GitHub and author pills (top: 22px, z-index: 90)
+     so they sit above the banner instead of overlapping its content. */
+  padding: 96px 32px 28px;
   display: grid;
   grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.2fr);
   gap: 28px;
@@ -719,7 +721,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .update-banner-copy-btn { cursor: pointer; }
 #update-banner-close {
   position: absolute;
-  top: 14px;
+  top: 88px;
   right: 16px;
   background: transparent;
   border: 1px solid var(--hairline-bright);
@@ -733,7 +735,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 #update-banner-close:hover { color: var(--text-primary); border-color: var(--accent); }
 @media (max-width: 820px) {
-  .update-banner-inner { grid-template-columns: 1fr; padding: 24px 20px; }
+  .update-banner-inner { grid-template-columns: 1fr; padding: 96px 20px 24px; }
+}
+@media (max-width: 560px) {
+  /* Author pills move to top: 74px here, so the banner needs more clearance. */
+  .update-banner-inner { padding-top: 136px; }
+  #update-banner-close { top: 128px; }
 }
 @media print {
   #update-banner { display: none !important; }
