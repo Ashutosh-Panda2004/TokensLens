@@ -210,8 +210,8 @@
   },
   "devDependencies": {
     "@tokenslens/core": "*",
-    "@types/vscode": "1.90.0",
-    "@vscode/vsce": "^4.0.0",
+    "@types/vscode": "1.150.0",
+    "@vscode/vsce": "^4.1.1",
     "vitest": "^5.0.4"
   }
 }
